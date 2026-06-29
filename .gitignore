@@ -1,0 +1,14 @@
+# Go
+/bin/
+ops-engine
+*.test
+*.out
+
+# Node / UI
+web/node_modules/
+web/dist/
+
+# Local
+*.log
+.env
+.DS_Store

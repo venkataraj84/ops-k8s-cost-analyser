@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# UI image. Builds the React app and serves it with nginx, proxying /api and
+# /ws to the API service. The upstream is configured at runtime via API_URL,
+# so the same image works across environments.
+
+FROM node:20-alpine AS build
+WORKDIR /ui
+COPY web/package.json web/package-lock.json* ./
+RUN npm install
+COPY web/ ./
+RUN npm run build
+
+FROM nginx:1.27-alpine
+# nginx's entrypoint runs envsubst on templates, injecting ${API_URL}.
+COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /ui/dist /usr/share/nginx/html
+# Default upstream; override per environment (e.g. http://ops-engine-api:8080).
+ENV API_URL="http://ops-engine-api:8080"
+# Only substitute API_URL so nginx's own $variables are preserved.
+ENV NGINX_ENVSUBST_FILTER="API_URL"
+EXPOSE 80
